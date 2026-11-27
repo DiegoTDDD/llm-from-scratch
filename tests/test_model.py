@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from llm_from_scratch.model import GPT, GPTConfig
-from llm_from_scratch.sampling import generate
+from llm_from_scratch.sampling import generate, window_start
 
 
 def tokens(n, vocab=97, seed=0):
@@ -77,7 +77,55 @@ def test_context_length_is_enforced(tiny_model, tiny_cfg):
     with pytest.raises(ValueError):
         tiny_model(tokens(tiny_cfg.context_length + 1))
     with pytest.raises(ValueError):
-        generate(tiny_model, tokens(30), 10)
+        generate(tiny_model, tokens(5), 10, keep=tiny_cfg.context_length)
+
+
+def test_generation_slides_past_the_context_and_the_cache_still_agrees(tiny_model, tiny_cfg):
+    """Three times the context (32): the window restarts twice, and decoding with the cache
+    gives exactly the tokens of recomputing every window."""
+    prompt = tokens(5)
+    n = 3 * tiny_cfg.context_length
+    with_cache = generate(tiny_model, prompt, n, greedy=True, use_cache=True)
+    without = generate(tiny_model, prompt, n, greedy=True, use_cache=False)
+    assert with_cache.shape == (prompt.shape[0], 5 + n)
+    assert torch.equal(with_cache, without)
+    # Up to the context length, sliding changes nothing.
+    short = generate(tiny_model, prompt, tiny_cfg.context_length - 5, greedy=True)
+    assert torch.equal(with_cache[:, : tiny_cfg.context_length], short)
+
+
+def test_a_prompt_longer_than_the_context_keeps_its_end(tiny_model, tiny_cfg):
+    long_prompt = tokens(tiny_cfg.context_length + 10)
+    out = generate(tiny_model, long_prompt, 4, greedy=True)
+    keep = tiny_cfg.context_length // 2
+    expected = generate(tiny_model, long_prompt[:, -keep:], 4, greedy=True)
+    assert torch.equal(out[:, -4:], expected[:, -4:])
+
+
+def test_window_start_moves_only_when_full():
+    assert window_start(32, 0, limit=32, keep=16) == 0
+    assert window_start(33, 0, limit=32, keep=16) == 17
+    assert window_start(48, 17, limit=32, keep=16) == 17
+    assert window_start(50, 17, limit=32, keep=16) == 34
+
+
+@pytest.mark.parametrize("cached", [False, True])
+def test_fused_attention_matches_the_written_out_one(tiny_cfg, cached):
+    torch.manual_seed(0)
+    manual = GPT(tiny_cfg).eval()
+    fused = GPT(GPTConfig(**{**tiny_cfg.to_dict(), "attention": "sdpa"})).eval()
+    fused.load_state_dict(manual.state_dict())
+    x = tokens(20)
+    if cached:
+        a1, _, ca = manual(x[:, :12])
+        b1, _, cb = fused(x[:, :12])
+        a, b = manual(x[:, 12:], cache=ca)[0], fused(x[:, 12:], cache=cb)[0]
+        torch.testing.assert_close(b1, a1, atol=1e-5, rtol=1e-4)
+    else:
+        a, b = manual(x)[0], fused(x)[0]
+    torch.testing.assert_close(b, a, atol=1e-5, rtol=1e-4)
+    assert torch.equal(generate(manual, tokens(5), 40, greedy=True),
+                       generate(fused, tokens(5), 40, greedy=True))  # fmt: skip
 
 
 def test_weights_are_tied_between_input_embedding_and_output(tiny_model):

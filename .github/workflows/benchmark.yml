@@ -1,0 +1,51 @@
+name: benchmark
+
+# Re-runs scripts/benchmark.py on the trained checkpoint (the latest model-* release) whenever
+# the model, the decoding or the benchmark changes, and commits results/benchmark.*. Training
+# itself stays a manual, multi-hour workflow (train.yml).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - llm_from_scratch/model.py
+      - llm_from_scratch/sampling.py
+      - scripts/benchmark.py
+      - .github/workflows/benchmark.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Download the trained checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/${{ github.repository }}/releases" --jq '[.[] | select(.tag_name | startswith("model-"))][0].tag_name')
+          echo "checkpoint from release $tag"
+          mkdir -p checkpoints
+          gh release download "$tag" -p gpt_sec.pt -D checkpoints -R "${{ github.repository }}"
+      - name: Benchmark
+        run: python scripts/benchmark.py
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/benchmark.json results/benchmark.md
+          git commit -m "Benchmark run ${{ github.run_id }}: KV cache, fused attention, sliding window" || echo "no changes"
+          git pull --rebase && git push

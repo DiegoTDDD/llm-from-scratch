@@ -1,4 +1,12 @@
-"""Decoding: greedy, temperature, top-k and top-p (nucleus), with or without the KV cache."""
+"""Decoding: greedy, temperature, top-k and top-p (nucleus), with or without the KV cache.
+
+Generation can run past the context length with a sliding window. The model has learned
+absolute positions, so the cache cannot simply drop its oldest entries: every cached key was
+computed at a position that would shift. Instead, when the window is full it restarts from the
+last `keep` tokens (re-encoded at positions 0..keep-1) and grows again. The window rule lives in
+one place, so decoding with and without the cache sees exactly the same tokens and produces the
+same output, which tests/test_model.py checks past the limit.
+"""
 
 from __future__ import annotations
 
@@ -31,22 +39,34 @@ def filter_logits(logits: Tensor, temperature: float = 1.0, top_k: int | None = 
     return logits
 
 
+def window_start(length: int, start: int, limit: int, keep: int) -> int:
+    """Where the attention window begins once the sequence has `length` tokens: unchanged while
+    it fits, and moved to keep only the last `keep` tokens when it would overflow."""
+    return length - keep if length - start > limit else start
+
+
 @torch.no_grad()
 def generate(model: GPT, idx: Tensor, max_new_tokens: int, greedy: bool = False,
              temperature: float = 1.0, top_k: int | None = None, top_p: float | None = None,
-             use_cache: bool = True, generator: torch.Generator | None = None) -> Tensor:
-    """Append `max_new_tokens` tokens to `idx`, shaped (batch, time)."""
+             use_cache: bool = True, generator: torch.Generator | None = None,
+             keep: int | None = None) -> Tensor:
+    """Append `max_new_tokens` tokens to `idx`, shaped (batch, time).
+
+    Past the context length the window slides: it restarts from the last `keep` tokens
+    (default: half the context) whenever it is full."""
     model.eval()
     limit = model.cfg.context_length
-    if idx.shape[1] + max_new_tokens > limit:
-        raise ValueError(f"prompt + new tokens must fit in context_length ({limit})")
+    keep = limit // 2 if keep is None else keep
+    if not 0 < keep < limit:
+        raise ValueError(f"keep must be between 1 and {limit - 1}")
+    start = window_start(idx.shape[1], 0, limit, keep)
     cache = None
-    step_input = idx
+    step_input = idx[:, start:]
     for _ in range(max_new_tokens):
         if use_cache:
             logits, _, cache = model(step_input, cache=cache)  # only the new token(s)
         else:
-            logits, _, _ = model(idx)  # the whole sequence, every step
+            logits, _, _ = model(idx[:, start:])  # the whole window, every step
         last = logits[:, -1, :]
         if greedy:
             next_token = last.argmax(dim=-1, keepdim=True)
@@ -54,5 +74,9 @@ def generate(model: GPT, idx: Tensor, max_new_tokens: int, greedy: bool = False,
             probs = torch.softmax(filter_logits(last, temperature, top_k, top_p), dim=-1)
             next_token = torch.multinomial(probs, 1, generator=generator)
         idx = torch.cat([idx, next_token], dim=1)
-        step_input = next_token
+        moved = window_start(idx.shape[1], start, limit, keep)
+        if moved != start:  # window full: re-encode the last `keep` tokens from position 0
+            start, cache, step_input = moved, None, idx[:, moved:]
+        else:
+            step_input = next_token
     return idx

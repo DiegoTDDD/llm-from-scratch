@@ -1,9 +1,13 @@
 """A decoder-only transformer (GPT style) with an explicit KV cache.
 
-Attention is written out by hand (no nn.MultiheadAttention, no
-scaled_dot_product_attention) so every step is visible and testable:
+Attention is written out by hand (no nn.MultiheadAttention) so every step is
+visible and testable:
 
     scores = Q K^T / sqrt(d_head)  ->  hide the future  ->  softmax  ->  @ V
+
+`attention="sdpa"` swaps that for PyTorch's fused scaled_dot_product_attention
+with the same mask; tests/test_model.py checks both give the same logits, and
+scripts/benchmark.py measures what fusing buys (docs/adr/0005).
 
 During generation the keys and values of past positions never change, so the
 cache keeps them and each step only computes Q, K and V for the new token.
@@ -33,6 +37,7 @@ class GPTConfig:
     n_head: int = 4
     d_model: int = 256
     dropout: float = 0.0
+    attention: str = "manual"  # "manual": written out step by step; "sdpa": PyTorch's fused kernel
 
     @property
     def head_dim(self) -> int:
@@ -47,6 +52,8 @@ class CausalSelfAttention(nn.Module):
         super().__init__()
         if cfg.d_model % cfg.n_head:
             raise ValueError("d_model must be divisible by n_head")
+        if cfg.attention not in {"manual", "sdpa"}:
+            raise ValueError("attention must be 'manual' or 'sdpa'")
         self.cfg = cfg
         self.qkv = nn.Linear(cfg.d_model, 3 * cfg.d_model)
         self.proj = nn.Linear(cfg.d_model, cfg.d_model)
@@ -69,11 +76,19 @@ class CausalSelfAttention(nn.Module):
         total = k.shape[2]
         start = total - new  # absolute position of the first new token
 
-        scores = (q @ k.transpose(-2, -1)) / math.sqrt(self.cfg.head_dim)
-        scores = scores.masked_fill(self.future[start:total, :total], float("-inf"))
-        weights = F.softmax(scores, dim=-1)
-        self.last_attention = weights.detach()
-        out = self.dropout(weights) @ v
+        if self.cfg.attention == "sdpa":
+            # Same computation, one fused kernel; it does not expose the weights.
+            out = F.scaled_dot_product_attention(
+                q, k, v, attn_mask=~self.future[start:total, :total],
+                dropout_p=self.cfg.dropout if self.training else 0.0,
+            )
+            self.last_attention = None
+        else:
+            scores = (q @ k.transpose(-2, -1)) / math.sqrt(self.cfg.head_dim)
+            scores = scores.masked_fill(self.future[start:total, :total], float("-inf"))
+            weights = F.softmax(scores, dim=-1)
+            self.last_attention = weights.detach()
+            out = self.dropout(weights) @ v
         out = out.transpose(1, 2).contiguous().view(batch, new, self.cfg.d_model)
         return self.proj(out), (k, v)
 
