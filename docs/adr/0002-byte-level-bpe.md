@@ -17,7 +17,8 @@ symbols and non-English text found in filings.
 
 ## Consequences
 - The naive algorithm recounts every pair per merge: O(merges × corpus). The incremental one
-  trains 4,096 tokens on 11M characters in about 17 s in pure Python.
+  trains 4,096 tokens on the 11.9M-character training split in 2.6 s in pure Python (training
+  run 44395273109, `results/metrics.json`).
 - A test checks the incremental trainer learns exactly the same merges as the naive reference,
   so the optimisation cannot silently change the tokenizer.
 - Ties are broken by the smallest pair, so training is deterministic.

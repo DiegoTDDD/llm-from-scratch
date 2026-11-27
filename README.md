@@ -91,7 +91,7 @@ The best checkpoint and the tokenizer are attached to the
 ## Design decisions
 
 - [ADR 0001](docs/adr/0001-attention-written-by-hand.md): attention written by hand instead of the fused PyTorch kernel, so the mask can be tested.
-- [ADR 0002](docs/adr/0002-byte-level-bpe.md): byte-level BPE with incremental pair counts (11M characters in ~17 s, pure Python).
+- [ADR 0002](docs/adr/0002-byte-level-bpe.md): byte-level BPE with incremental pair counts (11.9M characters in 2.6 s, pure Python).
 - [ADR 0003](docs/adr/0003-a-model-sized-for-a-free-cpu-runner.md): a ~4.3M-parameter model sized for a free 4-core runner.
 - [ADR 0004](docs/adr/0004-kv-cache.md): KV cache, verified against full recomputation and benchmarked.
 
