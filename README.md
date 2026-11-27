@@ -54,7 +54,7 @@ on a free GitHub runner, 2 PyTorch threads (1 h 58 min, 3,000 steps, 24.6M token
 | Model | 4.27M parameters (4 layers × 4 heads, width 256, context 256, tied embeddings) |
 | **Validation perplexity** | **32.0** (loss 3.47, best at step 2,700) vs **837** for a unigram baseline on the same tokens |
 | Bits per character | 1.17 on held-out text |
-| KV cache | 2.5× faster at 32 new tokens, **5.8× at 224**, identical tokens in every case |
+| KV cache | 2.2× faster at 32 new tokens, **5.0× at 224**, identical tokens in every case |
 
 ![Training and validation loss](results/loss_curve.png)
 
@@ -62,17 +62,28 @@ Validation loss flattens after about step 2,200 while training loss keeps fallin
 parameters and 3M tokens the model is starting to memorise, and the best checkpoint is kept
 by validation loss, not taken from the last step.
 
-KV-cache benchmark ([`results/benchmark.md`](results/benchmark.md)), greedy decoding on 2 CPU threads:
+KV-cache benchmark ([`results/benchmark.md`](results/benchmark.md), rerun by the `benchmark`
+workflow on the released checkpoint), greedy decoding on 2 CPU threads:
 
 | New tokens | With cache (tok/s) | Without (tok/s) | Speed-up |
 | --- | --- | --- | --- |
-| 32 | 542 | 218 | 2.49× |
-| 64 | 553 | 180 | 3.08× |
-| 128 | 545 | 132 | 4.12× |
-| 224 | 538 | 93 | 5.78× |
+| 32 | 842 | 391 | 2.15× |
+| 64 | 840 | 317 | 2.65× |
+| 128 | 828 | 235 | 3.52× |
+| 224 | 808 | 163 | 4.97× |
 
 With the cache the speed stays flat as the text grows; without it every new token recomputes
 the whole prefix.
+
+**Past the context.** Generation slides past the 256-token context: the model has learned
+absolute positions, so the cache cannot drop its oldest keys; when the window is full it
+restarts from the last 128 tokens and grows again. 1,024 new tokens run at 759 tok/s with the
+cache and 118 tok/s recomputing every window, and the two give the same tokens.
+
+**Fused attention.** The same weights through PyTorch's `scaled_dot_product_attention` give the
+same greedy tokens (largest logit difference 1.8e-05) but no speed-up at this size on a CPU:
+0.99× for a training step, 1.05× for cached generation. With 4 heads of 64 dimensions over 256
+tokens there is little to fuse; the written-out version stays the default (ADR 0005).
 
 Samples ([`results/samples.md`](results/samples.md), 60 tokens, fixed seed). The model has
 learned the register of a 10-K; it has not learned facts, and greedy decoding shows the classic
@@ -94,6 +105,7 @@ The best checkpoint and the tokenizer are attached to the
 - [ADR 0002](docs/adr/0002-byte-level-bpe.md): byte-level BPE with incremental pair counts (11.9M characters in 2.6 s, pure Python).
 - [ADR 0003](docs/adr/0003-a-model-sized-for-a-free-cpu-runner.md): a ~4.3M-parameter model sized for a free 4-core runner.
 - [ADR 0004](docs/adr/0004-kv-cache.md): KV cache, verified against full recomputation and benchmarked.
+- [ADR 0005](docs/adr/0005-sliding-window-and-fused-attention-measured.md): a sliding window past the context, and fused attention measured before switching to it.
 
 ## Run it
 
@@ -116,8 +128,10 @@ commits `results/` and publishes the checkpoint and tokenizer as a release.
 
 - At ~4.3M parameters and a few hours of CPU, the model writes fluent-looking 10-K prose, not
   facts. It is a study of the mechanism, not an assistant.
-- No sliding window: generation stops at the 256-token context.
-- Attention is O(T²) and unfused; fine at this size, the first thing to replace at scale.
+- Past the context the window restarts from the last 128 tokens, so the model never sees more
+  than 256 tokens of what it wrote; it has no memory beyond that.
+- Attention is O(T²). Fusing it buys nothing at this size on a CPU (measured above); at longer
+  contexts or on a GPU the fused kernel, or a different position scheme, is the next step.
 
 ## Stack
 

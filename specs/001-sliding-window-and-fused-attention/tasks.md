@@ -3,4 +3,4 @@
 - [x] T2 generate with the sliding window
 - [x] T3 sdpa attention
 - [x] T4 benchmark sections and workflow
-- [ ] T5 CI benchmark on the checkpoint; README, ADR 0005
+- [x] T5 CI benchmark on the checkpoint; README, ADR 0005
