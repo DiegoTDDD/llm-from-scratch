@@ -15,5 +15,7 @@ so tests can inspect it.
 - Tests can check the mask directly: every weight above the diagonal is exactly 0 and every
   row sums to 1 (`test_attention_weights_are_zero_above_the_diagonal`), and changing future
   tokens never changes earlier logits.
-- It is slower than the fused kernel and uses O(T²) memory per head. At context 256 on a CPU
-  this costs little; a production model would switch to SDPA and keep these tests as the spec.
+- It uses O(T²) memory per head. Measured against the fused kernel on the CI runner (ADR 0005):
+  the same tokens and no speed difference at this size (0.99x for a training step, 1.05x for
+  cached generation). A larger model, a longer context or a GPU would switch to SDPA, which is
+  already an option, and keep these tests as the spec.
