@@ -2,17 +2,17 @@ Greedy decoding on CPU (2 threads), trained checkpoint, 16-token prompt, best of
 
 | New tokens | With KV cache (tok/s) | Without (tok/s) | Speed-up | Same tokens |
 |---|---|---|---|---|
-| 32 | 842.0 | 391.0 | 2.15x | yes |
-| 64 | 839.6 | 316.8 | 2.65x | yes |
-| 128 | 827.7 | 235.4 | 3.52x | yes |
-| 224 | 807.9 | 162.6 | 4.97x | yes |
+| 32 | 742.2 | 264.1 | 2.81x | yes |
+| 64 | 684.8 | 214.0 | 3.2x | yes |
+| 128 | 705.0 | 155.4 | 4.54x | yes |
+| 224 | 627.0 | 109.8 | 5.71x | yes |
 
-Written-out attention against PyTorch's fused `scaled_dot_product_attention` (same weights; largest logit difference 1.8e-05):
+Written-out attention against PyTorch's fused `scaled_dot_product_attention` (same weights; largest logit difference 1.2e-05):
 
 | | Written out | Fused | Speed-up |
 |---|---|---|---|
-| Training step, batch 16 x 256 tokens (ms) | 742.9 | 748.0 | 0.99x |
-| Cached generation, 224 tokens (tok/s) | 801.2 | 845.0 | 1.05x |
+| Training step, batch 16 x 256 tokens (ms) | 968.9 | 957.9 | 1.01x |
+| Cached generation, 224 tokens (tok/s) | 669.6 | 636.7 | 0.95x |
 | Same greedy tokens | | yes | |
 
-Sliding window past the 256-token context: 1024 new tokens, 758.6 tok/s with the cache, 118.4 tok/s recomputing every window, same tokens: yes.
+Sliding window past the 256-token context: 1024 new tokens, 615.3 tok/s with the cache, 83.2 tok/s recomputing every window, same tokens: yes.

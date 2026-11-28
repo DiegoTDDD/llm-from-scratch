@@ -2,55 +2,55 @@
   "weights": "trained checkpoint",
   "device": "cpu",
   "threads": 2,
-  "torch": "2.9.1+cpu",
+  "torch": "2.15.0+cpu",
   "prompt_tokens": 16,
   "parameters": 4273664,
   "rows": [
     {
       "new_tokens": 32,
-      "with_cache_tok_s": 842.0,
-      "without_cache_tok_s": 391.0,
-      "speedup": 2.15,
+      "with_cache_tok_s": 742.2,
+      "without_cache_tok_s": 264.1,
+      "speedup": 2.81,
       "identical_output": true
     },
     {
       "new_tokens": 64,
-      "with_cache_tok_s": 839.6,
-      "without_cache_tok_s": 316.8,
-      "speedup": 2.65,
+      "with_cache_tok_s": 684.8,
+      "without_cache_tok_s": 214.0,
+      "speedup": 3.2,
       "identical_output": true
     },
     {
       "new_tokens": 128,
-      "with_cache_tok_s": 827.7,
-      "without_cache_tok_s": 235.4,
-      "speedup": 3.52,
+      "with_cache_tok_s": 705.0,
+      "without_cache_tok_s": 155.4,
+      "speedup": 4.54,
       "identical_output": true
     },
     {
       "new_tokens": 224,
-      "with_cache_tok_s": 807.9,
-      "without_cache_tok_s": 162.6,
-      "speedup": 4.97,
+      "with_cache_tok_s": 627.0,
+      "without_cache_tok_s": 109.8,
+      "speedup": 5.71,
       "identical_output": true
     }
   ],
   "attention": {
     "train_step_ms": {
-      "manual": 742.9,
-      "sdpa": 748.0
+      "manual": 968.9,
+      "sdpa": 957.9
     },
     "generation_tok_s": {
-      "manual": 801.2,
-      "sdpa": 845.0
+      "manual": 669.6,
+      "sdpa": 636.7
     },
-    "max_logit_difference": 1.811981201171875e-05,
+    "max_logit_difference": 1.239776611328125e-05,
     "identical_output": true
   },
   "sliding_window": {
     "new_tokens": 1024,
-    "with_cache_tok_s": 758.6,
-    "without_cache_tok_s": 118.4,
+    "with_cache_tok_s": 615.3,
+    "without_cache_tok_s": 83.2,
     "identical_output": true
   }
 }
