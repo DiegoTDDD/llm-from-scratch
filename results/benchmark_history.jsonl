@@ -1,3 +1,4 @@
 {"run_id": "46081730934", "torch": "2.9.1+cpu", "cpu": null, "new_tokens": 224, "kv_speedup": 4.97, "fused_train_step": 0.99, "fused_generation": 1.05, "identical": true}
 {"run_id": "46094816831", "torch": "2.15.0+cpu", "cpu": null, "new_tokens": 224, "kv_speedup": 5.71, "fused_train_step": 1.01, "fused_generation": 0.95, "identical": true}
 {"run_id": "46095702893", "torch": "2.15.0+cpu", "cpu": null, "new_tokens": 224, "kv_speedup": 9.19, "fused_train_step": 0.98, "fused_generation": 1.31, "identical": true}
+{"run_id": "46096849153", "torch": "2.15.0+cpu", "cpu": "AMD EPYC 9V74 80-Core Processor", "new_tokens": 224, "kv_speedup": 7.03, "fused_train_step": 0.99, "fused_generation": 0.9, "identical": true}

@@ -1,6 +1,7 @@
 {
-  "run_id": "46095702893",
+  "run_id": "46096849153",
   "context": 256,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
   "weights": "trained checkpoint",
   "device": "cpu",
   "threads": 2,
@@ -10,49 +11,49 @@
   "rows": [
     {
       "new_tokens": 32,
-      "with_cache_tok_s": 1419.6,
-      "without_cache_tok_s": 419.2,
-      "speedup": 3.39,
+      "with_cache_tok_s": 782.1,
+      "without_cache_tok_s": 296.9,
+      "speedup": 2.63,
       "identical_output": true
     },
     {
       "new_tokens": 64,
-      "with_cache_tok_s": 1493.0,
-      "without_cache_tok_s": 321.7,
-      "speedup": 4.64,
+      "with_cache_tok_s": 819.0,
+      "without_cache_tok_s": 235.6,
+      "speedup": 3.48,
       "identical_output": true
     },
     {
       "new_tokens": 128,
-      "with_cache_tok_s": 1464.8,
-      "without_cache_tok_s": 222.3,
-      "speedup": 6.59,
+      "with_cache_tok_s": 799.6,
+      "without_cache_tok_s": 162.5,
+      "speedup": 4.92,
       "identical_output": true
     },
     {
       "new_tokens": 224,
-      "with_cache_tok_s": 1346.2,
-      "without_cache_tok_s": 146.4,
-      "speedup": 9.19,
+      "with_cache_tok_s": 775.7,
+      "without_cache_tok_s": 110.3,
+      "speedup": 7.03,
       "identical_output": true
     }
   ],
   "attention": {
     "train_step_ms": {
-      "manual": 817.8,
-      "sdpa": 833.4
+      "manual": 955.8,
+      "sdpa": 962.7
     },
     "generation_tok_s": {
-      "manual": 1271.2,
-      "sdpa": 1664.9
+      "manual": 781.7,
+      "sdpa": 702.2
     },
     "max_logit_difference": 1.239776611328125e-05,
     "identical_output": true
   },
   "sliding_window": {
     "new_tokens": 1024,
-    "with_cache_tok_s": 1228.6,
-    "without_cache_tok_s": 109.3,
+    "with_cache_tok_s": 707.3,
+    "without_cache_tok_s": 80.8,
     "identical_output": true
   }
 }
