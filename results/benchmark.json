@@ -1,5 +1,5 @@
 {
-  "run_id": "46094816831",
+  "run_id": "46095702893",
   "context": 256,
   "weights": "trained checkpoint",
   "device": "cpu",
@@ -10,49 +10,49 @@
   "rows": [
     {
       "new_tokens": 32,
-      "with_cache_tok_s": 742.2,
-      "without_cache_tok_s": 264.1,
-      "speedup": 2.81,
+      "with_cache_tok_s": 1419.6,
+      "without_cache_tok_s": 419.2,
+      "speedup": 3.39,
       "identical_output": true
     },
     {
       "new_tokens": 64,
-      "with_cache_tok_s": 684.8,
-      "without_cache_tok_s": 214.0,
-      "speedup": 3.2,
+      "with_cache_tok_s": 1493.0,
+      "without_cache_tok_s": 321.7,
+      "speedup": 4.64,
       "identical_output": true
     },
     {
       "new_tokens": 128,
-      "with_cache_tok_s": 705.0,
-      "without_cache_tok_s": 155.4,
-      "speedup": 4.54,
+      "with_cache_tok_s": 1464.8,
+      "without_cache_tok_s": 222.3,
+      "speedup": 6.59,
       "identical_output": true
     },
     {
       "new_tokens": 224,
-      "with_cache_tok_s": 627.0,
-      "without_cache_tok_s": 109.8,
-      "speedup": 5.71,
+      "with_cache_tok_s": 1346.2,
+      "without_cache_tok_s": 146.4,
+      "speedup": 9.19,
       "identical_output": true
     }
   ],
   "attention": {
     "train_step_ms": {
-      "manual": 968.9,
-      "sdpa": 957.9
+      "manual": 817.8,
+      "sdpa": 833.4
     },
     "generation_tok_s": {
-      "manual": 669.6,
-      "sdpa": 636.7
+      "manual": 1271.2,
+      "sdpa": 1664.9
     },
     "max_logit_difference": 1.239776611328125e-05,
     "identical_output": true
   },
   "sliding_window": {
     "new_tokens": 1024,
-    "with_cache_tok_s": 615.3,
-    "without_cache_tok_s": 83.2,
+    "with_cache_tok_s": 1228.6,
+    "without_cache_tok_s": 109.3,
     "identical_output": true
   }
 }
