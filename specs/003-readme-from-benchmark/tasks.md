@@ -6,4 +6,4 @@
 - [x] T4 ADR 0005 dated; site and profile range
 - [x] T5 History file seeded with the three runs; range rendered; ADR 0005 updated
 - [x] T6 Commit step rebuilt on the newest main
-- [ ] T7 Next benchmark run commits README.md and its history line
+- [x] T7 Next benchmark run commits README.md and its history line
