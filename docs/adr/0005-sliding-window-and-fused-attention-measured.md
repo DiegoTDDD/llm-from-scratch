@@ -24,8 +24,12 @@ as the first thing to replace, without measuring what replacing it would buy.
   heads of 64 dimensions over 256 tokens there is little to fuse on a CPU, so the written-out
   attention, which can be inspected and tested step by step (ADR 0001), stays the default.
 - Restarting the window costs one re-encode of 128 tokens every 128 new tokens: 759 tok/s over
-  1,024 tokens against 808 tok/s within the context in that run. Later runs (the README's
-  benchmark section is rewritten by each) land at similar ratios: 1.01x and 0.95x for fused
-  attention on PyTorch 2.15.0.
+  1,024 tokens against 808 tok/s within the context in that run.
+- Later runs on PyTorch 2.15.0 showed how much the runner's CPU matters: the KV-cache speed-up
+  at 224 tokens ranged from 4.97x to 9.19x, and fused attention from 0.95x to 1.31x for cached
+  generation, while a training step stayed at 0.98x to 1.01x. Every run is kept in
+  `results/benchmark_history.jsonl` and the README shows the range. The decision stands: the
+  gain, where there is one, is in generation at this size, and the written-out attention keeps
+  the mask testable.
 - The model never sees more than 256 tokens of its own text, so long generations drift; that is
   what the context length means, not something the window can fix.

@@ -12,7 +12,8 @@ tokens are identical, and record tokens per second (best of 3 runs). Then:
 Uses the trained checkpoint if present, otherwise a randomly initialised model of the
 same size (speed does not depend on the weights).
 
-Writes results/benchmark.json and results/benchmark.md.
+Writes results/benchmark.json and results/benchmark.md, and appends one line per run to
+results/benchmark_history.jsonl (the speed-ups depend on the runner's CPU).
 
 Usage:
     python scripts/benchmark.py
@@ -56,6 +57,34 @@ def load_model() -> tuple[GPT, str]:
                          d_model=256)), "random weights"
 
 
+def cpu_model() -> str | None:
+    try:
+        for line in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return None
+
+
+def history_row(report: dict) -> dict:
+    """The numbers that vary by runner, one line per run."""
+    last, att = report["rows"][-1], report["attention"]
+    ms, tok = att["train_step_ms"], att["generation_tok_s"]
+    return {
+        "run_id": report.get("run_id"),
+        "torch": report["torch"],
+        "cpu": report.get("cpu"),
+        "new_tokens": last["new_tokens"],
+        "kv_speedup": last["speedup"],
+        "fused_train_step": round(ms["manual"] / ms["sdpa"], 2),
+        "fused_generation": round(tok["sdpa"] / tok["manual"], 2),
+        "identical": all(r["identical_output"] for r in report["rows"])
+        and att["identical_output"]
+        and report["sliding_window"]["identical_output"],
+    }
+
+
 def best_time(fn: callable) -> float:
     times = []
     for _ in range(REPEATS):
@@ -87,12 +116,15 @@ def main() -> None:
     sliding = sliding_window(model, prompt)
     report = {"run_id": os.environ.get("GITHUB_RUN_ID"),
               "context": model.cfg.context_length,
+              "cpu": cpu_model(),
               "weights": source, "device": "cpu", "threads": torch.get_num_threads(),
               "torch": torch.__version__, "prompt_tokens": PROMPT_TOKENS,
               "parameters": model.num_parameters(), "rows": rows, "attention": attention,
               "sliding_window": sliding}
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "benchmark.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    with (RESULTS / "benchmark_history.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(history_row(report)) + "\n")
     lines = [f"Greedy decoding on CPU ({torch.get_num_threads()} threads), {source}, "
              f"{PROMPT_TOKENS}-token prompt, best of {REPEATS} runs.", "",
              "| New tokens | With KV cache (tok/s) | Without (tok/s) | Speed-up | Same tokens |",

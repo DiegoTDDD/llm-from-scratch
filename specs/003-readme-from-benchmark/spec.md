@@ -12,3 +12,12 @@ README still showed the first run by hand (4.97x), so the two disagreed.
 
 ## Acceptance
 - 47 tests pass; the next benchmark run commits README.md with its own numbers.
+
+## Update after the third run
+Run 46095702893 gave 9.19x at 224 tokens (4.97x and 5.71x before) and 1.31x for fused cached
+generation: the runner's CPU sets the ratios. Also two overlapping runs (push and dispatch)
+conflicted when committing.
+
+- R4 benchmark.py appends one line per run to results/benchmark_history.jsonl (run, torch, CPU,
+  speed-ups, identical tokens); the README shows the range over all runs, with no fixed claim.
+- R5 The commit step rebuilds on the newest main, so overlapping runs both land.

@@ -43,10 +43,18 @@ jobs:
       - name: Benchmark
         run: python scripts/benchmark.py
       - name: Commit results
+        # Rebuild the commit on the newest main, so a run that overlapped another (a push and a
+        # dispatch) adds its line to the history instead of conflicting with the other's files.
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp results/benchmark.json results/benchmark.md "$RUNNER_TEMP/"
+          tail -n 1 results/benchmark_history.jsonl > "$RUNNER_TEMP/row.jsonl"
+          git fetch origin main
+          git reset --hard origin/main
+          cp "$RUNNER_TEMP/benchmark.json" "$RUNNER_TEMP/benchmark.md" results/
+          cat "$RUNNER_TEMP/row.jsonl" >> results/benchmark_history.jsonl
           python scripts/readme_benchmark.py
-          git add results/benchmark.json results/benchmark.md README.md
+          git add results/benchmark.json results/benchmark.md results/benchmark_history.jsonl README.md
           git commit -m "Benchmark run ${{ github.run_id }}: KV cache, fused attention, sliding window" || echo "no changes"
-          git pull --rebase && git push
+          git push
