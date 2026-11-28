@@ -19,11 +19,13 @@ as the first thing to replace, without measuring what replacing it would buy.
   trained checkpoint in CI (`benchmark.yml`).
 
 ## Consequences
-- Measured on the CI runner (2 threads): fused attention gives the same greedy tokens (largest
+- First measured on the CI runner (benchmark run 46081730934, 2 threads, PyTorch 2.9.1): fused attention gives the same greedy tokens (largest
   logit difference 1.8e-05) but 0.99x for a training step and 1.05x for cached generation. At 4
   heads of 64 dimensions over 256 tokens there is little to fuse on a CPU, so the written-out
   attention, which can be inspected and tested step by step (ADR 0001), stays the default.
 - Restarting the window costs one re-encode of 128 tokens every 128 new tokens: 759 tok/s over
-  1,024 tokens against 808 tok/s within the context.
+  1,024 tokens against 808 tok/s within the context in that run. Later runs (the README's
+  benchmark section is rewritten by each) land at similar ratios: 1.01x and 0.95x for fused
+  attention on PyTorch 2.15.0.
 - The model never sees more than 256 tokens of its own text, so long generations drift; that is
   what the context length means, not something the window can fix.

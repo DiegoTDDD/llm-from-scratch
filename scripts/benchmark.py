@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 import time
 from pathlib import Path
@@ -84,7 +85,9 @@ def main() -> None:
                  n, n / t_cache, n / t_full, t_full / t_cache, identical)
     attention = compare_attention(model, prompt)
     sliding = sliding_window(model, prompt)
-    report = {"weights": source, "device": "cpu", "threads": torch.get_num_threads(),
+    report = {"run_id": os.environ.get("GITHUB_RUN_ID"),
+              "context": model.cfg.context_length,
+              "weights": source, "device": "cpu", "threads": torch.get_num_threads(),
               "torch": torch.__version__, "prompt_tokens": PROMPT_TOKENS,
               "parameters": model.num_parameters(), "rows": rows, "attention": attention,
               "sliding_window": sliding}

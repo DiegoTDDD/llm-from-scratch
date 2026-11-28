@@ -54,7 +54,7 @@ on a free GitHub runner, 2 PyTorch threads (1 h 58 min, 3,000 steps, 24.6M token
 | Model | 4.27M parameters (4 layers × 4 heads, width 256, context 256, tied embeddings) |
 | **Validation perplexity** | **32.0** (loss 3.47, best at step 2,700) vs **837** for a unigram baseline on the same tokens |
 | Bits per character | 1.17 on held-out text |
-| KV cache | 2.2× faster at 32 new tokens, **5.0× at 224**, identical tokens in every case |
+| KV cache | Faster the longer the text, identical tokens in every case ([benchmark below](#benchmark)) |
 
 ![Training and validation loss](results/loss_curve.png)
 
@@ -62,28 +62,24 @@ Validation loss flattens after about step 2,200 while training loss keeps fallin
 parameters and 3M tokens the model is starting to memorise, and the best checkpoint is kept
 by validation loss, not taken from the last step.
 
-KV-cache benchmark ([`results/benchmark.md`](results/benchmark.md), rerun by the `benchmark`
-workflow on the released checkpoint), greedy decoding on 2 CPU threads:
+### Benchmark
 
-| New tokens | With cache (tok/s) | Without (tok/s) | Speed-up |
-| --- | --- | --- | --- |
-| 32 | 842 | 391 | 2.15× |
-| 64 | 840 | 317 | 2.65× |
-| 128 | 828 | 235 | 3.52× |
-| 224 | 808 | 163 | 4.97× |
+<!-- BENCHMARK:START -->
+Benchmark from run [46094816831](https://github.com/DiegoTDDD/llm-from-scratch/actions/runs/46094816831) of the `benchmark` workflow on the released checkpoint ([`results/benchmark.md`](results/benchmark.md)): greedy decoding on 2 CPU threads, PyTorch 2.15.0, 16-token prompt, best of 3. This section is written by the same run ([`scripts/readme_benchmark.py`](scripts/readme_benchmark.py)). Speeds and ratios vary between runners (up to about 15% so far); the identical tokens are checked on every run.
 
-With the cache the speed stays flat as the text grows; without it every new token recomputes
-the whole prefix.
+| New tokens | With cache (tok/s) | Without (tok/s) | Speed-up | Same tokens |
+| --- | --- | --- | --- | --- |
+| 32 | 742 | 264 | 2.81× | yes |
+| 64 | 685 | 214 | 3.20× | yes |
+| 128 | 705 | 155 | 4.54× | yes |
+| 224 | 627 | 110 | 5.71× | yes |
 
-**Past the context.** Generation slides past the 256-token context: the model has learned
-absolute positions, so the cache cannot drop its oldest keys; when the window is full it
-restarts from the last 128 tokens and grows again. 1,024 new tokens run at 759 tok/s with the
-cache and 118 tok/s recomputing every window, and the two give the same tokens.
+With the cache the speed drops only from 742 to 627 tok/s as the text grows; without it every new token recomputes the whole prefix.
 
-**Fused attention.** The same weights through PyTorch's `scaled_dot_product_attention` give the
-same greedy tokens (largest logit difference 1.8e-05) but no speed-up at this size on a CPU:
-0.99× for a training step, 1.05× for cached generation. With 4 heads of 64 dimensions over 256
-tokens there is little to fuse; the written-out version stays the default (ADR 0005).
+**Past the context.** Generation slides past the 256-token context: the model has learned absolute positions, so the cache cannot drop its oldest keys; when the window is full it restarts from the last half of the window and grows again. 1,024 new tokens run at 615 tok/s with the cache (against 627 within the context) and 83 tok/s recomputing every window; same tokens: yes.
+
+**Fused attention.** The same weights through PyTorch's `scaled_dot_product_attention` give the same greedy tokens (yes; largest logit difference 1.2e-05) and no meaningful speed-up at this size on a CPU: 1.01× for a training step, 0.95× for cached generation. With 4 heads of 64 dimensions over 256 tokens there is little to fuse; the written-out version stays the default (ADR 0005).
+<!-- BENCHMARK:END -->
 
 Samples ([`results/samples.md`](results/samples.md), 60 tokens, fixed seed). The model has
 learned the register of a 10-K; it has not learned facts, and greedy decoding shows the classic

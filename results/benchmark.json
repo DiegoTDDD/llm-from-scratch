@@ -1,4 +1,6 @@
 {
+  "run_id": "46094816831",
+  "context": 256,
   "weights": "trained checkpoint",
   "device": "cpu",
   "threads": 2,

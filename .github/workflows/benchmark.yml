@@ -46,6 +46,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add results/benchmark.json results/benchmark.md
+          python scripts/readme_benchmark.py
+          git add results/benchmark.json results/benchmark.md README.md
           git commit -m "Benchmark run ${{ github.run_id }}: KV cache, fused attention, sliding window" || echo "no changes"
           git pull --rebase && git push
